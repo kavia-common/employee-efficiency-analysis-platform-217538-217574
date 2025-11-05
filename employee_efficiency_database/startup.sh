@@ -4,7 +4,7 @@
 DB_NAME="myapp"
 DB_USER="appuser"
 DB_PASSWORD="dbuser123"
-DB_PORT="5000"
+DB_PORT="5001"
 
 echo "Starting PostgreSQL setup..."
 
@@ -129,7 +129,17 @@ GRANT CREATE ON SCHEMA public TO ${DB_USER};
 \dn+ public
 EOF
 
-# Save connection command to a file
+# Apply database schema if available
+if [ -f "sql/init.sql" ]; then
+    echo "Applying initial schema from sql/init.sql ..."
+    sudo -u postgres ${PG_BIN}/psql -p ${DB_PORT} -d ${DB_NAME} -v ON_ERROR_STOP=1 < sql/init.sql || {
+        echo "⚠ Failed to apply initial schema"
+    }
+else
+    echo "No sql/init.sql found; skipping schema application."
+fi
+
+# Save connection command to a file (ensure updated port)
 echo "psql postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}" > db_connection.txt
 echo "Connection string saved to db_connection.txt"
 
